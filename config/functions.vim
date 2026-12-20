@@ -115,13 +115,41 @@ function! ExecutePythonVisual() range abort
     execute '!clear && python3' l:tmp
 endfunction
 
-" ── Run a range through a command, inserting its output below (blank-separated)
+" ── Run a range through a command, inserting its output below as comments ─────
 " Unlike `:'<,'>!cmd`, the source lines are kept; following lines move down.
+" Comment syntax comes from 'commentstring', so it follows the filetype. Buffers
+" with no filetype or no comment syntax (text, json) get the output verbatim.
+
+function! s:CommentLines(lines, indent) abort
+    let l:at = stridx(&commentstring, '%s')
+    if empty(&filetype) || l:at < 0
+        return a:lines
+    endif
+    let l:open  = trim(strpart(&commentstring, 0, l:at))
+    let l:close = trim(strpart(&commentstring, l:at + 2))
+
+    let l:result = []
+    for l:line in a:lines
+        if !empty(l:close)
+            " Split any closing token in the output so it can't end the comment.
+            let l:safe = l:close[:-2] . ' ' . l:close[-1:]
+            let l:line = join(split(l:line, '\V' . escape(l:close, '\'), 1), l:safe)
+        endif
+        let l:text = l:open . ' ' . l:line . (empty(l:close) ? '' : ' ' . l:close)
+        call add(l:result, a:indent . substitute(l:text, '\s\+$', '', ''))
+    endfor
+    return l:result
+endfunction
 
 function! RunAppend(cmd) range abort
     let l:cmd = empty(a:cmd) ? 'python3' : a:cmd
     let l:out = systemlist(l:cmd . ' 2>&1', getline(a:firstline, a:lastline))
-    call append(a:lastline, [''] + l:out)
+    if empty(l:out)
+        echo 'RunAppend: no output'
+        return
+    endif
+    let l:indent = matchstr(getline(a:firstline), '^\s*')
+    call append(a:lastline, [''] + s:CommentLines(l:out, l:indent))
 endfunction
 
 command! -range -nargs=? RunAppend <line1>,<line2>call RunAppend(<q-args>)

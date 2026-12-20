@@ -302,8 +302,8 @@ call s:hi('CursorWord1',            s:none,    s:bg3)
 call s:hi('WordUnderCursor',        s:none,    s:bg3)
 call s:hi('SignatureMarkText',      s:magenta, s:none)
 call s:hi('SignatureMarkerText',    s:cyan,    s:none)
-" vim-spotlight: dimmed text sits one step above the black background
-call s:hi('SpotlightDim',           ['#080808', 232], s:none)
+" vim-spotlight: dimmed text sits one step above the terminal background (#15191f ~ bg2)
+call s:hi('SpotlightDim',           s:bg3,     s:none)
 
 " vim-visual-multi
 call s:hi('VM_Mono',   s:bg2,  s:magenta)
